@@ -63,7 +63,6 @@ input[type=range]{width:100%;accent-color:var(--red)}
 
 /* MENU */
 .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
-@media(max-width:560px){.menu-grid{grid-template-columns:1fr 1fr;gap:10px}.mcard{min-height:112px;padding:12px}.mcard b{font-size:17px}.mcard span{font-size:12.5px;max-width:100%;line-height:1.25}.mcard canvas{width:64px;height:64px;opacity:.9}.mcard[data-go=quick]{grid-column:1/-1}.mcard[data-go=quick] span{max-width:70%}}
 .mcard{position:relative;display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:16px;min-height:118px;border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);cursor:pointer;color:#fff;overflow:hidden}
 .mcard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 .mcard b{font-family:'Bungee','Arial Black',sans-serif;font-weight:400;font-size:22px;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
@@ -71,6 +70,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .mcard canvas{position:absolute;right:-6px;bottom:-8px;width:96px;height:96px;pointer-events:none}
 .team-strip{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .team-strip canvas{width:64px;height:64px;flex:none}
+@media(max-width:560px){.menu-grid{grid-template-columns:1fr 1fr;gap:10px}.mcard{min-height:112px;padding:12px}.mcard b{font-size:17px}.mcard span{font-size:12.5px;max-width:100%;line-height:1.25}.mcard{padding-bottom:40px}.mcard canvas{width:50px;height:50px;opacity:.95;bottom:-4px;right:-2px}.mcard[data-go=quick]{grid-column:1/-1}.mcard[data-go=quick] span{max-width:70%}}
 
 /* PRESIDENT CARDS */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -181,6 +181,11 @@ tr.you td{background:#fff7c2}
 #booth{display:none}
 body.portrait #booth{display:block;position:absolute;left:10px;right:10px;top:10px}
 body.portrait #booth #ticker{position:static;transform:none;width:100%}
+body.portrait #booth .toast{position:static!important;transform:none!important;margin:0 0 8px;max-width:100%!important}
+#bpows{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#bpows .powc{width:auto;flex:1 1 150px;cursor:default;grid-template-columns:36px 1fr}
+#bpows .powc canvas{width:36px;height:36px}
+.bp-h{font-family:'Bungee','Arial Black',sans-serif;color:var(--yel);font-size:12px;margin-top:10px}
 .rot{display:inline-flex;gap:8px;align-items:center;color:rgba(255,255,255,.7);font-weight:900;font-size:13px;margin:4px 0 8px}
 body.portrait .recv{top:auto;bottom:200px}
 body.touch #touch{display:block}
@@ -235,7 +240,7 @@ body.touch #touch{display:block}
       <div id="waiting" class="ov waiting" hidden></div>
     </div>
     <div id="touch">
-      <div id="booth"><div class="rot">↻ Turn your phone sideways for the big-screen view</div></div>
+      <div id="booth"><div id="btips"></div><div class="rot">↻ Turn your phone sideways for the big-screen view</div><div id="bpwrap"></div></div>
       <div id="joy"><div class="jbase" hidden><div class="jknob"></div></div></div>
       <div class="recv" id="recv"></div>
       <div class="tbtns"><button class="tb-b" id="btnB">DIVE</button><button class="tb-a" id="btnA">HIKE</button></div>

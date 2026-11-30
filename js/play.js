@@ -204,7 +204,7 @@ const Play = (() => {
   window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
   // ------------------------------------------------ UI state each frame
-  let lastA = '', lastB = '', lastRv = '';
+  let lastA = '', lastB = '', lastRv = '', lastPwKey = null;
   function uiState(S) {
     const t = couch ? -1 : myT();
     // playbook
@@ -219,6 +219,16 @@ const Play = (() => {
       if (pbOpenFor !== -1) closePlaybook();
       if (net) net.callSent = false;
       if (!(net && net.waitMsg)) $('#waiting').hidden = true;
+    }
+    // portrait booth: show my held power plays
+    if (document.body.classList.contains('portrait') && t >= 0) {
+      const held = (S.pw[t] || []).filter(x => !x[1]).map(x => x[0]);
+      const key = held.join(',');
+      if (key !== lastPwKey) {
+        lastPwKey = key;
+        $('#bpwrap').innerHTML = held.length ? `<div class="bp-h">\u2605 Your power plays</div><div id="bpows">${held.map(id => { const P = PRES_BY_ID[id], pw = POWERS[P.power]; return `<div class="powc"><canvas data-icon="${id}"></canvas><div><b>${esc(pw.name)}</b><span>${pw.side === 'O' ? 'Offense' : 'Defense'} \u00B7 ${esc(P.short)}</span></div></div>`; }).join('')}</div>` : '<div class="bp-h" style="color:rgba(255,255,255,.5)">\u2605 Make big plays to earn power plays</div>';
+        paint($('#bpwrap'));
+      }
     }
     // coaching tips
     if (!couch && t >= 0) {
@@ -307,7 +317,7 @@ const Play = (() => {
     const d = Store.d; d.tips = d.tips || {};
     if (d.tips[key] || couch) return; d.tips[key] = 1; Store.save();
     const el = document.createElement('div'); el.className = 'toast'; el.style.cssText = 'position:absolute;left:50%;bottom:24%;top:auto;transform:translateX(-50%);background:#1d4ed8;border:3px solid #1b1b1f;max-width:88%;text-align:center;z-index:13;font-size:clamp(12px,1.8vw,15px)';
-    el.textContent = 'COACH\u2019S TIP: ' + text; $('#stage').appendChild(el); setTimeout(() => el.remove(), 5200);
+    el.textContent = 'COACH\u2019S TIP: ' + text; (document.body.classList.contains('portrait') ? $('#btips') : $('#stage')).appendChild(el); setTimeout(() => el.remove(), 5200);
   }
   function ticker(text, who) {
     const el = document.createElement('div'); el.className = 'tk' + (who === 'chuck' ? ' chuck' : '');

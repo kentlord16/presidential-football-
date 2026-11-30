@@ -418,7 +418,7 @@ class Game {
     const dvx = wx - e.vx, dvy = wy - e.vy, dv = hyp(dvx, dvy), a = acc * dt;
     if (dv <= a) { e.vx = wx; e.vy = wy; } else { e.vx += dvx / dv * a; e.vy += dvy / dv * a; }
     e.x += e.vx * dt; e.y += e.vy * dt;
-    if (e !== this.carrier) { e.y = clamp(e.y, -1.5, W + 1.5); e.x = clamp(e.x, -EZ - 2, L + EZ + 2); }
+    if (e !== this.carrier && !(this.ball && this.ball.st === 'held' && this.ball.h === e)) { e.y = clamp(e.y, -1.5, W + 1.5); e.x = clamp(e.x, -EZ - 2, L + EZ + 2); }
     if (Math.abs(e.vx) > 0.4) e.face = e.vx > 0 ? 1 : -1;
     // obstacles
     for (const ob of (this.field.obstacles || [])) {
@@ -920,6 +920,7 @@ class Game {
       const b = this.ball;
       if (b.st === 'held' && b.h.role === 'QB' && this.play.kind === 'pass') {
         const qb = b.h;
+        if (qb.y < 0 || qb.y > W) return this.endPlay({ type: 'oob', x: qb.x, team: qb.t });
         if (qb.x > this.los + 0.2 && !this.play.thrown) { this.play.crossed = true; this.setCarrier(qb); return; }
         this.tackleCheck(qb, true);
       }

@@ -25,7 +25,7 @@ const Sound = (() => {
     musicG.gain.setTargetAtTime(st.music ? st.musicVol * 0.5 : 0, ctx.currentTime, 0.1);
     sfxG.gain.setTargetAtTime(st.sfx ? st.sfxVol : 0, ctx.currentTime, 0.05);
   }
-  function set(k, v) { st[k] = v; apply(); if (k === 'voice' && !v && window.speechSynthesis) speechSynthesis.cancel(); }
+  function set(k, v) { st[k] = v; apply(); if (k === 'voice' && !v && typeof window !== 'undefined' && window.speechSynthesis) hush(); }
 
   // ---------- primitives
   const now = () => ctx.currentTime;
@@ -213,19 +213,29 @@ const Sound = (() => {
   let voices = [];
   function loadVoices() { try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { } }
   if (typeof window !== 'undefined' && window.speechSynthesis) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) { } }
-  let lastSpeak = 0;
-  function speak(text, who) {
-    if (!st.voice || typeof window === 'undefined' || !window.speechSynthesis) return;
-    const t = performance.now();
-    if (speechSynthesis.speaking && t - lastSpeak < 1800) return;
+  const speechQ = [];
+  let speaking = false;
+  function pump() {
+    if (speaking || !speechQ.length) return;
+    const { text, who } = speechQ.shift();
     try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[——…]/g, ', ').replace(/\(.*?\)/g, ''));
-      u.rate = who === 'chuck' ? 1.0 : 1.15; u.pitch = who === 'chuck' ? 0.7 : 1.25; u.volume = 0.9;
-      if (voices.length) { const pref = voices.filter(v => who === 'chuck' ? /male|david|daniel|fred|alex|google uk english male/i.test(v.name) : /female|samantha|zira|karen|google us english/i.test(v.name)); u.voice = (pref[0] || voices[who === 'chuck' ? Math.min(1, voices.length - 1) : 0]); }
-      speechSynthesis.speak(u); lastSpeak = t;
-    } catch (e) { }
+      const u = new SpeechSynthesisUtterance(text.replace(/[\u2014\u2026]/g, ', ').replace(/\(.*?\)/g, ''));
+      if (who === 'pres') { u.rate = 1.05; u.pitch = 0.75 + Math.random() * 0.5; }
+      else { u.rate = who === 'chuck' ? 1.0 : 1.15; u.pitch = who === 'chuck' ? 0.7 : 1.25; }
+      u.volume = 0.9;
+      if (voices.length) { const pref = voices.filter(v => who === 'sunny' ? /female|samantha|zira|karen|google us english/i.test(v.name) : /male|david|daniel|fred|alex|google uk english male/i.test(v.name)); u.voice = pref[0] || voices[who === 'sunny' ? 0 : Math.min(1, voices.length - 1)]; }
+      u.onend = u.onerror = () => { speaking = false; setTimeout(pump, 120); };
+      speaking = true; speechSynthesis.speak(u);
+      setTimeout(() => { if (speaking) { speaking = false; pump(); } }, 6000);
+    } catch (e) { speaking = false; }
   }
+  function speak(text, who) {
+    if (!st.voice || typeof window === 'undefined' || !window.speechSynthesis || !text || /^[.\s…()]*$/.test(text)) return;
+    if (speechQ.length >= 2) speechQ.shift();
+    speechQ.push({ text, who });
+    pump();
+  }
+  function hush() { speechQ.length = 0; speaking = false; try { speechSynthesis.cancel(); } catch (e) { } }
 
-  return { init, set, st, play, startMusic, stopMusic, startCrowd, stopCrowd, crowd, sting, speak, TRACKS, get ready() { return !!ctx; } };
+  return { init, set, st, play, startMusic, stopMusic, startCrowd, stopCrowd, crowd, sting, speak, hush, TRACKS, get ready() { return !!ctx; } };
 })();

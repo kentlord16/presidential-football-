@@ -331,6 +331,7 @@ const UI = (() => {
   // ---------------- QUICK GAME SETUP
   screens.quick = (args) => {
     const st = S().settings;
+    if ((FIELDS.find(f => f.id === st.field) || {}).unlock > (S().record.cw | 0)) st.field = 'lawn';
     const cfg = { opp: 'random', field: st.field || 'lawn', qLen: st.qLen || 2, difficulty: st.difficulty, draft: 'mine', couch: false, ...(args.cfg || {}) };
     const friendTeams = (Net.st.teams || []).filter(t => t.id !== Net.st.uid && Array.isArray(t.roster) && t.roster.length === 7);
     const render = () => {
@@ -343,7 +344,7 @@ const UI = (() => {
             ${friendTeams.length ? `<optgroup label="Friends’ teams (CPU-controlled)">${friendTeams.map(t => `<option value="f${esc(t.id)}" ${cfg.opp === 'f' + t.id ? 'selected' : ''}>${esc((t.town || '') + ' ' + (t.name || 'Team'))} — ${esc(t.nick || 'Coach')}</option>`).join('')}</optgroup>` : ''}
             <option value="couch" ${cfg.opp === 'couch' ? 'selected' : ''}>Couch Co-op: 2 players, 1 keyboard</option></select>
           <label class="f">Field</label>
-          <div class="row">${FIELDS.map(f => `<button class="chip ${cfg.field === f.id ? 'on' : ''}" data-k="field" data-v="${f.id}">${esc(f.name)}</button>`).join('')}</div>
+          <div class="row">${FIELDS.map(f => { const lock = (S().record.cw | 0) < f.unlock; return `<button class="chip ${cfg.field === f.id ? 'on' : ''} ${lock ? 'locked' : ''}" ${lock ? `data-lock="${f.unlock}"` : `data-k="field" data-v="${f.id}"`}>${esc(f.name)}${lock ? ` <span class="mut">\u00B7 ${f.unlock} campaign win${f.unlock === 1 ? '' : 's'}</span>` : ''}</button>`; }).join('')}</div>
           <p class="mut" style="margin:.4em 0 0;font-weight:800">${esc(FIELDS.find(f => f.id === cfg.field).blurb)}</p>
           <label class="f">Game length</label>
           <div class="row">${QLENS.map(q => `<button class="chip ${cfg.qLen === q.v ? 'on' : ''}" data-k="qLen" data-v="${q.v}">${q.n} <span class="mut">${q.d}</span></button>`).join('')}</div>
@@ -355,6 +356,7 @@ const UI = (() => {
           <button class="btn big red" id="go" style="width:100%">KICKOFF!</button></div></div></div>`;
       bindBack();
       $$('.q-logo').forEach(c => c.style.cssText = 'width:84px;height:84px');
+      click('.chip[data-lock]', (e, el) => toast(`Win ${el.dataset.lock} campaign game${el.dataset.lock === '1' ? '' : 's'} to unlock this field!`));
       click('.chip[data-k]', (e, el) => { const k = el.dataset.k; cfg[k] = k === 'qLen' ? +el.dataset.v : el.dataset.v; st.field = cfg.field; st.qLen = cfg.qLen; st.difficulty = cfg.difficulty; Store.save(); render(); });
       $('#opp').onchange = e => { cfg.opp = e.target.value; render(); };
       const op = oppTeam(true);

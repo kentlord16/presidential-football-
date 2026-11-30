@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Oval Office Football</title>
+<link rel="artifact-thumbnail" href="thumb.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -113,7 +114,8 @@ input[type=range]{width:100%;accent-color:var(--red)}
 table{width:100%;border-collapse:collapse;font-weight:800}
 th{text-align:left;font-family:'Bungee','Arial Black',sans-serif;font-weight:400;font-size:12px;color:var(--mut);padding:6px 6px;border-bottom:3px solid var(--ink)}
 td{padding:8px 6px;border-bottom:2px dashed #d8d2c4}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.locked{opacity:.55;background:#e6e1d6;cursor:not-allowed}
 tr.you td{background:#fff7c2}
 .tlogo{display:inline-flex;align-items:center;gap:8px}
 .tlogo canvas{width:30px;height:30px;flex:none}
@@ -133,7 +135,7 @@ tr.you td{background:#fff7c2}
 .bn small{display:block;font-size:.3em;margin-top:10px;font-family:'Nunito';font-weight:900;text-shadow:2px 2px 0 var(--ink)}
 .bn.sm{font-size:clamp(26px,6vw,58px)}
 @keyframes bnIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
-.splash{position:absolute;left:-5%;right:-5%;top:34%;height:30%;display:flex;align-items:center;gap:16px;padding:0 10%;transform:rotate(-4deg);border-top:5px solid var(--ink);border-bottom:5px solid var(--ink);animation:spIn .45s cubic-bezier(.2,1.4,.4,1)}
+.splash{position:absolute;left:-5%;right:-5%;top:20%;height:24%;display:flex;align-items:center;gap:16px;padding:0 10%;transform:rotate(-4deg);border-top:5px solid var(--ink);border-bottom:5px solid var(--ink);animation:spIn .45s cubic-bezier(.2,1.4,.4,1)}
 .splash canvas{height:120%;aspect-ratio:1;flex:none}
 .splash .t{font-family:'Bungee','Arial Black',sans-serif;color:#fff;font-size:clamp(20px,5vw,52px);text-shadow:3px 3px 0 var(--ink);line-height:1}
 .splash .t small{display:block;font-family:'Nunito';font-weight:900;font-size:.36em;margin-bottom:4px;color:var(--yel)}

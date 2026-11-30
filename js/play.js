@@ -46,7 +46,7 @@ const Play = (() => {
   }
   function exitGame(to = 'menu', args) {
     cancelAnimationFrame(raf); raf = 0; Sound.stopCrowd();
-    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) { }
+    Sound.hush();
     if (net && net.sess) { try { net.sess.leave(); } catch (e) { } }
     net = null; G = null;
     UI.show(to, args);
@@ -220,6 +220,16 @@ const Play = (() => {
       if (net) net.callSent = false;
       if (!(net && net.waitMsg)) $('#waiting').hidden = true;
     }
+    // coaching tips
+    if (!couch && t >= 0) {
+      const touch = document.body.classList.contains('touch');
+      if (S.ph === 'call' && pbOpenFor === t) tip('call', touch ? 'Tap a play card to call it. Gold cards are power plays!' : 'Click a play card (or press 1-9). Gold cards are power plays!');
+      if (S.ph === 'presnap' && S.poss === t) tip('hike', touch ? 'Press HIKE to snap the ball.' : 'Press Enter or Space to snap the ball.');
+      if (S.ph === 'live' && S.poss === t && S.rv && S.rv.length) tip('throw', touch ? 'Tap a receiver (or his yellow number button) to throw!' : 'Press 1-4 to throw to the numbered receiver!');
+      if (S.ph === 'live' && S.poss !== t && S.kind !== 'kick') tip('defense', touch ? 'You control the defender with the yellow ring. SWITCH jumps to the one nearest the ball.' : 'You control the defender with the yellow ring. X switches, Space dives.');
+      if (S.ph === 'live' && S.poss === t && S.e.some(e => (e[7] & 16) && e[1] === t && e[0] === S.sel[t]) && !S.rv) tip('run', touch ? 'Run with the stick. JUKE dodges tacklers, DIVE grabs extra yards.' : 'Run with arrows/WASD. Space jukes, X dives for extra yards.');
+      if (S.m && S.m[1] === t) tip('kick', 'Kicking: tap once for power, then again to aim for the green zone.');
+    }
     // PAT
     const patMine = S.ph === 'pat' && S.patT >= 0 && (couch || S.patT === t) && !(net && net.patSent);
     if (patMine && !patOpen) openPat(S.patT);
@@ -267,11 +277,16 @@ const Play = (() => {
       case 'td': { Sound.play('td'); const c = teamsStatic[e.team].colors; Render.addConfetti(c.a, c.b); Render.setShake(8); break; }
       case 'earned': earnedCard(e); Sound.play('earned'); break;
       case 'power': powerSplash(e); Sound.play('power'); if (POWER_SFX[e.key]) setTimeout(() => Sound.play(POWER_SFX[e.key]), 350); break;
-      case 'quote': break;
+      case 'quote': if (e.big) Sound.speak(e.text, 'pres'); break;
       case 'coin': break;
       case 'quarter': banner(`END OF ${['', '1ST', '2ND', '3RD', '4TH'][e.q]} QUARTER`, '', false, 2); Sound.play('whistle'); break;
       case 'half': Sound.play('whistle'); Sound.sting('half'); break;
       case 'poss': break;
+      case 'gain': {
+        const t = e.fd ? 'FIRST DOWN!' : e.yds > 0 ? `+${e.yds} YARD${e.yds === 1 ? '' : 'S'}` : e.yds < 0 ? `LOSS OF ${-e.yds}` : 'NO GAIN';
+        floatText(t, e.fd ? '#ffd400' : e.yds < 0 ? '#ff6b6b' : '#ffffff');
+        break;
+      }
       case 'call': Sound.sting('call'); break;
       case 'presnap': {
         if (G && G.play && !couch) { const t = myT(); const mine = t === G.poss ? G.play.off.name : G.play.def.name; banner(mine, t === G.poss ? 'Your play' : 'Your defense', false, 1.1); }
@@ -279,6 +294,20 @@ const Play = (() => {
       }
       case 'final': Sound.play('whistle'); setTimeout(() => finishGame(), 1800); break;
     }
+  }
+  function floatText(text, color) {
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;left:50%;top:24%;transform:translateX(-50%);font-family:Bungee,'Arial Black',sans-serif;font-size:clamp(18px,3.4vw,34px);color:${color};text-shadow:3px 3px 0 #1b1b1f,-1px -1px 0 #1b1b1f;pointer-events:none;z-index:12;transition:transform 1.1s ease-out,opacity 1.1s ease-in;white-space:nowrap`;
+    el.textContent = text; $('#stage').appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = 'translate(-50%,-40px)'; el.style.opacity = '0'; }));
+    setTimeout(() => el.remove(), 1300);
+  }
+  // first-game coaching tips (shown once each)
+  function tip(key, text) {
+    const d = Store.d; d.tips = d.tips || {};
+    if (d.tips[key] || couch) return; d.tips[key] = 1; Store.save();
+    const el = document.createElement('div'); el.className = 'toast'; el.style.cssText = 'position:absolute;left:50%;bottom:24%;top:auto;transform:translateX(-50%);background:#1d4ed8;border:3px solid #1b1b1f;max-width:88%;text-align:center;z-index:13;font-size:clamp(12px,1.8vw,15px)';
+    el.textContent = 'COACH\u2019S TIP: ' + text; $('#stage').appendChild(el); setTimeout(() => el.remove(), 5200);
   }
   function ticker(text, who) {
     const el = document.createElement('div'); el.className = 'tk' + (who === 'chuck' ? ' chuck' : '');
@@ -313,7 +342,7 @@ const Play = (() => {
     el.querySelector('span').textContent = e.name;
     $('#banner').innerHTML = ''; $('#banner').appendChild(el);
     requestAnimationFrame(() => paint(el));
-    clearTimeout(bannerT); bannerT = setTimeout(() => { el.remove(); }, 2200);
+    clearTimeout(bannerT); bannerT = setTimeout(() => { el.remove(); }, 1700);
   }
 
   // ------------------------------------------------ playbook
@@ -548,7 +577,9 @@ const Play = (() => {
   function sanitizeEv(e) {
     const o = { k: String(e.k || ''), id: +e.id || 0 };
     for (const k of ['text', 'who', 'sub', 's', 'name', 'why', 'key']) if (e[k] != null) o[k] = String(e[k]).slice(0, 160);
-    for (const k of ['team', 'q', 'winner']) if (e[k] != null) o[k] = e[k] === 1 ? 1 : 0;
+    for (const k of ['team', 'winner']) if (e[k] != null) o[k] = e[k] === 1 ? 1 : 0;
+    if (e.q != null) o.q = Math.max(1, Math.min(4, e.q | 0));
+    if (e.yds != null) o.yds = Math.max(-99, Math.min(99, e.yds | 0)); if (e.fd) o.fd = true;
     if (e.big) o.big = true;
     if (typeof e.pid === 'string' && PRES_BY_ID[e.pid]) o.pid = e.pid;
     return o;
@@ -568,7 +599,7 @@ const Play = (() => {
   function hostSend(snap, now) {
     if (now - net.sentAt < 50) return; net.sentAt = now;
     const s = { ...snap, fl: snap.fl.map(f => f.k === 'peanuts' ? { k: 'peanuts', t: f.t, pts: f.pts.slice(0, 20).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) } : f) };
-    const evFixed = G.events.filter(e => ['ann', 'sfx', 'banner', 'td', 'earned', 'power', 'quarter', 'half', 'final'].includes(e.k)).slice(-8).map(e => { const o = { ...e }; delete o.at; return o; });
+    const evFixed = G.events.filter(e => ['ann', 'sfx', 'banner', 'td', 'earned', 'power', 'quarter', 'half', 'final', 'gain', 'quote'].includes(e.k)).slice(-8).map(e => { const o = { ...e }; delete o.at; return o; });
     let payload = { s, ev: evFixed };
     if (JSON.stringify(payload).length > 3300) payload = { s: { ...s, fl: [] }, ev: evFixed.slice(-3) };
     net.sess.set(payload);

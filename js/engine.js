@@ -296,7 +296,7 @@ class Game {
     const e = this.ents.find(x => x.id === p.id && x.t === team);
     if (e) this.say(e, pick(P.quotes), 2.5);
   }
-  say(e, text, t = 2.2) { this.bubble = { uid: e.uid, text, t }; this.emit({ k: 'quote', pid: e.id, text }); }
+  say(e, text, t = 2.2) { this.bubble = { uid: e.uid, text, t }; this.emit({ k: 'quote', pid: e.id, text, big: t >= 2 }); }
 
   stepPresnap(dt) {
     this.phaseT += dt;
@@ -311,8 +311,9 @@ class Game {
       e.x = clamp(e.x + inp.mx * 6 * dt, this.los + 1, L + EZ - 1);
       if (inp.alt) this.cycleSel(dt_);
     }
-    const autoHike = humanOff ? (this.input[o].hike || this.input[o].act || this.phaseT > 12) : this.phaseT > 1.1;
-    if (autoHike && this.phaseT > 0.25) this.snap();
+    const minWait = (this.play.oPower || this.play.dPower) ? 1.7 : 0.25;  // let the power-play splash play out
+    const autoHike = humanOff ? (this.input[o].hike || this.input[o].act || this.phaseT > 12) : this.phaseT > Math.max(1.1, minWait + 0.4);
+    if (autoHike && this.phaseT > minWait) this.snap();
   }
   cycleSel(t) {
     const defs = this.ents.filter(e => e.t === t);
@@ -959,7 +960,7 @@ class Game {
       // broken tackle
       d.down = 0.65; d.fallen = true; c.slow = 0.3;
       this.burst(c.x, c.y, 'hit'); this.emit({ k: 'sfx', s: 'hit' });
-      if (Math.random() < 0.45) this.ann('broken', { name: c.P.short });
+      if (Math.random() < 0.28) this.ann('broken', { name: c.P.short });
     }
   }
   tackled(c, d, isSack) {
@@ -1073,6 +1074,7 @@ class Game {
     T.stats.plays++;
     this.drivePlays++;
     const fd = !incomplete && x >= this.fdLine;
+    if (!incomplete) { const g = Math.round(x - this.los); this.emit({ k: 'gain', yds: g, fd, team: O }); }
     if (fd) {
       this.down = 1; this.ballOn = x; this.toGo = Math.min(10, L - x);
       T.stats.first++; T.consecFirst++; this.driveFirsts++;

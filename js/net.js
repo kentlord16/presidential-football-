@@ -95,23 +95,32 @@ const Net = (() => {
     setLobby({ st: 'seek', since: Date.now(), ...profile });
     tryPair();
   }
-  function cancelSeek() { seeking = false; onMatched = null; setLobby({ st: 'idle' }); }
+  function cancelSeek() { seeking = false; onMatched = null; setLobby({ st: 'idle', mate: null, room: null }); }
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
   function tryPair() {
     if (!seeking || !st.room) return;
     const me = myPeer(); if (!me) return;
-    const seekers = st.room.peers().filter(p => p.presence && p.presence.app === 'oof' && p.presence.st === 'seek' && (p.sameTab || !p.isMe)).map(p => p.peer).sort();
-    const i = seekers.indexOf(me.peer); if (i < 0) return;
-    const j = i % 2 === 0 ? i + 1 : i - 1;
-    if (j >= seekers.length) return;
-    const a = seekers[Math.min(i, j)], b = seekers[Math.max(i, j)];
-    const name = 'm-' + hash(a + '|' + b);
+    const all = st.room.peers().filter(p => p.presence && p.presence.app === 'oof');
+    // someone already matched with me? follow them into the room
+    const mate = all.find(p => !p.sameTab && p.presence.st === 'matched' && p.presence.mate === me.peer && typeof p.presence.room === 'string');
+    let a, b, name;
+    if (mate) { a = [me.peer, mate.peer].sort()[0]; name = p_room(mate.presence.room); if (!name) return; }
+    else {
+      const seekers = all.filter(p => p.presence.st === 'seek' && (p.sameTab || !p.isMe)).map(p => p.peer).sort();
+      const i = seekers.indexOf(me.peer); if (i < 0) return;
+      const j = i % 2 === 0 ? i + 1 : i - 1;
+      if (j >= seekers.length) return;
+      a = seekers[Math.min(i, j)]; b = seekers[Math.max(i, j)];
+      name = 'm-' + hash(a + '|' + b);
+      setLobby({ st: 'matched', mate: me.peer === a ? b : a, room: name });
+    }
     const role = me.peer === a ? 'host' : 'guest';
     seeking = false;
     const cb = onMatched; onMatched = null;
-    setLobby({ st: 'play' });
+    setTimeout(() => setLobby({ st: 'play', mate: null, room: null }), 6000);
     if (cb) cb({ room: name, role });
   }
+  function p_room(n) { return /^m-[a-z0-9]{1,20}$/.test(n) ? n : null; }
   function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[(Math.random() * A.length) | 0]; return s; }
 
   // ------------------------------------------------ match session (host-authoritative over presence)

@@ -547,7 +547,8 @@ const UI = (() => {
   // ---------------- ONLINE
   screens.online = () => {
     const hashCode = location.hash.startsWith('#vs-') ? location.hash.slice(4).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) : '';
-    let mode = hashCode ? 'joining' : 'lobby', code = hashCode;
+    let mode = hashCode ? 'joining' : 'lobby', code = hashCode, seekWaited = false, seekT = null;
+    cleanup.push(() => clearTimeout(seekT));
     const render = () => {
       const n = Net.st;
       const off = n.status !== 'online' || !n.room;
@@ -567,7 +568,8 @@ const UI = (() => {
           ${peers.length ? `<table><tbody>${peers.slice(0, 30).map(p => { const pr = p.presence || {}; const tm = pr.team || {}; return `<tr><td><span class="tlogo"><canvas data-logo="${esc(LOGOS.includes(tm.l) ? tm.l : 'star')}" data-col='${esc(JSON.stringify({ a: /^#[0-9a-f]{6}$/i.test(tm.a) ? tm.a : '#555', b: /^#[0-9a-f]{6}$/i.test(tm.b) ? tm.b : '#aaa', c: '#fff' }))}'></canvas>${esc(Net.safe(pr.nick, 20) || 'Coach')}</span><div class="mut" style="font-size:12px">${esc(Net.safe(tm.n, 22))}</div></td><td class="n">${pr.st === 'seek' ? '<span class="pill">Looking</span>' : pr.st === 'play' ? 'In a game' : pr.st === 'host' ? 'Hosting' : 'Hanging out'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="mut" style="font-weight:800">Nobody else is here right now. Send your friends the game, or create a code and share it.</p>'}
           ${friendList()}</div></div>`}</div>`;
       bindBack(); paint(root());
-      if ($('#seek')) $('#seek').onclick = () => { mode = 'seeking'; render(); Net.seek(lobbyProfile(), m => startMatch(m.room, m.role)); };
+      if ($('#seek')) $('#seek').onclick = () => { mode = 'seeking'; seekWaited = false; render(); Net.seek(lobbyProfile(), m => startMatch(m.room, m.role)); clearTimeout(seekT); seekT = setTimeout(() => { seekWaited = true; const b = $('#cpuInstead'); if (b) b.hidden = false; }, 9000); };
+      if ($('#cpuInstead')) $('#cpuInstead').onclick = () => { Net.cancelSeek(); mode = 'lobby'; const ft = (Net.st.teams || []).filter(t => t.id !== Net.st.uid && Array.isArray(t.roster) && t.roster.length === 7); const opp = ft.length ? Net.teamFromDoc(pick(ft)) : buildCpuTeam(pick(CAMPAIGN_TEAMS), S().team.roster); Play.start({ teams: [myTeam(), opp], field: pick(FIELDS.filter(f => f.unlock <= (S().record.cw | 0))).id, qLen: S().settings.qLen, difficulty: S().settings.difficulty, mode: 'quick' }); };
       if ($('#mk')) $('#mk').onclick = async () => { code = Net.newCode(); mode = 'hosting'; try { location.hash = 'vs-' + code; } catch (e) { } Net.setLobby({ st: 'host', ...lobbyProfile() }); render(); startMatch('c-' + code.toLowerCase(), 'host'); };
       if ($('#join')) $('#join').onclick = () => { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 4) return toast('Codes are 4 letters'); code = v; mode = 'joining'; render(); startMatch('c-' + code.toLowerCase(), 'guest'); };
       if ($('#cancel')) $('#cancel').onclick = () => { Net.cancelSeek(); if (pending) { pending.leave(); pending = null; } try { history.replaceState(null, '', location.pathname); } catch (e) { } mode = 'lobby'; render(); };

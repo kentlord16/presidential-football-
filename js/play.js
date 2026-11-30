@@ -368,6 +368,7 @@ const Play = (() => {
       ${off ? `<button class="chip ${pbFlip ? 'on' : ''}" id="pbflip">⇅ Flip</button>` : ''}</div>
       <div class="pb-body">
         ${pows.length ? `<div class="pb-sec">★ Power plays${armedPw ? ' · armed! now pick a play' : ''}</div><div class="pows">${pows.map(id => { const P = PRES_BY_ID[id], pw = POWERS[P.power]; return `<button class="powc ${pbArmed === id ? 'armed' : ''}" data-pw="${id}"><canvas data-icon="${id}"></canvas><div><b>${esc(pw.name)}</b><span>${esc(pw.type === 'instant' ? 'Tap to use instantly' : pw.type === 'run' ? 'Run plays only' : pw.type === 'pass' ? 'Pass plays only' : (pw.side === 'D' ? 'Any defense' : 'Any play'))}</span></div></button>`; }).join('')}</div>` : ''}
+        ${!pows.length ? `<div class="pb-sec" style="color:var(--mut)">\u2605 No power plays yet: big plays, sacks, picks and goal-line stands earn them</div>` : ''}
         <div class="pb-sec">${off ? 'Plays' : 'Defenses'}</div>
         <div class="pcards">${plays.map((p, i) => { const fil = armedPw && off && ((armedPw.type === 'run' && p.kind !== 'run') || (armedPw.type === 'pass' && p.kind !== 'pass')); return `<button class="pcard ${fil ? 'filtered' : ''}" data-play="${p.id}" ${fil ? 'disabled' : ''}><canvas data-pd="${p.id}"></canvas><div class="pn">${esc(p.name)}</div><div class="pt">${esc(p.tag)}${i < 9 ? ' · ' + (i + 1) : ''}</div></button>`; }).join('')}
           ${canPunt ? `<button class="pcard special" data-sp="punt"><canvas data-pd="punt"></canvas><div class="pn">Punt</div><div class="pt">Kick it away</div></button>` : ''}
@@ -601,7 +602,8 @@ const Play = (() => {
     const s = { ...snap, fl: snap.fl.map(f => f.k === 'peanuts' ? { k: 'peanuts', t: f.t, pts: f.pts.slice(0, 20).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) } : f) };
     const evFixed = G.events.filter(e => ['ann', 'sfx', 'banner', 'td', 'earned', 'power', 'quarter', 'half', 'final', 'gain', 'quote'].includes(e.k)).slice(-8).map(e => { const o = { ...e }; delete o.at; return o; });
     let payload = { s, ev: evFixed };
-    if (JSON.stringify(payload).length > 3300) payload = { s: { ...s, fl: [] }, ev: evFixed.slice(-3) };
+    if (JSON.stringify(payload).length > 2800) payload = { s: { ...s, fl: s.fl.filter(f => f.k !== 'peanuts') }, ev: evFixed.slice(-4) };
+    if (JSON.stringify(payload).length > 2800) payload = { s: { ...s, fl: [], bub: null }, ev: evFixed.slice(-2).map(e => e.text ? { ...e, text: e.text.slice(0, 60) } : e) };
     net.sess.set(payload);
   }
   function guestSend(now) {

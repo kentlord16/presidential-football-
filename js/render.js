@@ -216,7 +216,7 @@ const Render = (() => {
   function drawEnts() {
     const holderUid = S.e.find(e => e[7] & 16);
     const list = S.e.slice().sort((a, b) => a[4] - b[4]);
-    const rv = S.rv && me >= 0 && S.poss === me ? S.rv : null;
+    const rv = S.rv && (me < 0 || S.poss === me) ? S.rv : null;
     const fxs = new Set(S.fx);
     // ball shadow & ball if not held
     const drawBallAt = () => {

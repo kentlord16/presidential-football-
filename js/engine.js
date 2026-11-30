@@ -91,7 +91,11 @@ class Game {
   blankInput() { return { mx: 0, my: 0, act: false, alt: false, thr: -1, hike: false }; }
   emit(e) { e.id = this.evId++; e.at = this.t; this.events.push(e); if (this.events.length > 60) this.events.shift(); }
   ann(key, o = {}) { const line = fmt(pick(ANN[key]), o); this.emit({ k: 'ann', text: line, who: 'sunny' }); }
-  chuck() { if (Math.random() < 0.18) this.emit({ k: 'ann', text: pick(ANN.chuck), who: 'chuck' }); }
+  chuck() {
+    const r = Math.random();
+    if (r < 0.12) this.emit({ k: 'ann', text: pick(ANN.chuck), who: 'chuck' });
+    else if (r < 0.2 && this.ents.length) { const e = pick(this.ents); this.emit({ k: 'ann', text: 'Fun fact, Sunny: ' + e.P.short + '? ' + e.P.bio, who: 'chuck' }); }
+  }
   ps(team, id) { const k = team + ':' + id; return this.pstats[k] || (this.pstats[k] = { team, id, rush: 0, rec: 0, pass: 0, tkl: 0, sack: 0, int: 0, td: 0 }); }
   isHuman(t) { return this.ctrl[t] !== 'cpu'; }
   off() { return this.teams[this.poss]; }
@@ -286,6 +290,7 @@ class Game {
     }
     this.phase = 'presnap'; this.phaseT = 0;
     this.emit({ k: 'presnap', off: play.id, def: dplay.id });
+    if (!this.play.oPower && !this.play.dPower && Math.random() < 0.3) { const e = pick(this.ents); this.bubble = { uid: e.uid, text: Math.random() < 0.3 ? pick(e.P.quotes) : pick(TRASH_TALK), t: 1.3 }; }
     if (op) this.announcePower(op, this.poss);
     if (dp) this.announcePower(dp, 1 - this.poss);
   }

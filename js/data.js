@@ -375,6 +375,8 @@ const ANN = {
           'That play had bipartisan support from the whole crowd!'],
 };
 
+const TRASH_TALK = ['Hut! Hut!', 'Bring it!', 'You\u2019re going down!', 'Watch this!', 'Over here!', 'Blue 42!', 'Set\u2026 HIKE!', 'Easy money!', 'Nobody can stop us!', 'Not on my watch!', 'Let\u2019s roll!', 'Here we go!'];
+
 const FUN_TIPS = [
   'Tap a receiver (or press 1–4) to throw to him.',
   'Juke right before contact — elusive players break more tackles.',
@@ -387,4 +389,4 @@ const FUN_TIPS = [
   'A team of seven: every president plays offense AND defense.',
 ];
 
-if (typeof module !== 'undefined') module.exports = { PRESIDENTS, PRES_BY_ID, POWERS, POWER_TRIGGERS, OFF_FORMATION, DEF_FORMATION, OFF_POS, DEF_POS, POS_LABEL, OFF_PLAYS, DEF_PLAYS, TEAM_NAMES, TEAM_TOWNS, COLOR_SETS, LOGOS, LOGO_NAMES, FIELDS, CAMPAIGN_TEAMS, CAMPAIGN_STOPS, PLAYOFF_STOPS, ANN, FUN_TIPS };
+if (typeof module !== 'undefined') module.exports = { PRESIDENTS, PRES_BY_ID, POWERS, POWER_TRIGGERS, OFF_FORMATION, DEF_FORMATION, OFF_POS, DEF_POS, POS_LABEL, OFF_PLAYS, DEF_PLAYS, TEAM_NAMES, TEAM_TOWNS, COLOR_SETS, LOGOS, LOGO_NAMES, FIELDS, CAMPAIGN_TEAMS, CAMPAIGN_STOPS, PLAYOFF_STOPS, ANN, FUN_TIPS, TRASH_TALK };
